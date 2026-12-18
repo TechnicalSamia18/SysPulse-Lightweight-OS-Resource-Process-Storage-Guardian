@@ -1,5 +1,6 @@
 """
-SentinelOS - Intelligent System Monitoring and Threat Detection
+🛡️ SysPulse: Lightweight OS Resource, Process & Storage Guardian
+
 ================================================================
 Streamlit dashboard (Module C): 2-tab UI + live KPI cards + charts +
 kill / delete buttons.
@@ -20,7 +21,7 @@ import streamlit as st
 import process_guardian as pg
 import storage_profiler as sp
 
-st.set_page_config(page_title="SentinelOS", page_icon="🛡️", layout="wide")
+st.set_page_config(page_title="SysPulse", page_icon="🛡️", layout="wide")
 
 # ------------------------- session state (button callbacks) ---------------
 ss = st.session_state
@@ -29,7 +30,7 @@ ss.setdefault("scan_result", None)
 ss.setdefault("benchmark", None)
 
 # ================================ HEADER ==================================
-st.title("🛡️ SentinelOS")
+st.title("🛡️ SysPulse")
 st.caption("Intelligent System Monitoring and Threat Detection — "
            "OS Process, Port & Multi-Threaded Storage Guardian")
 

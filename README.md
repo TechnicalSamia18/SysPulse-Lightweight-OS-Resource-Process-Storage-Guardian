@@ -1,10 +1,11 @@
 <div align="center">
 
-# 🛡️ SentinelOS
+# 🛡️ SysPulse
 
-### Intelligent System Monitoring & Threat Detection
+### Lightweight OS Resource, Process & Storage Guardian
 
-**SysPulse: OS Process, Port & Multi-Threaded Storage Guardian**
+*A unified user-space OS utility combining real-time process/port lifecycle control with a multi-threaded, lock-safe storage deduplication engine.*
+
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
@@ -40,7 +41,7 @@ and parallel speedup benchmarking.*
 ## 🚀 Quick Start
 
 ```bash
-git clone https://github.com/<your-username>/sentinelos.git
+git clone https://github.com/TechnicalSamia18/SysPulse-Lightweight-OS-Resource-Process-Storage-Guardian
 cd sentinelos
 
 pip install -r requirements.txt
@@ -131,6 +132,4 @@ Everything else (PPID/RAM enrichment, zombie scanner, signal separation, inode f
 
 ---
 
-## 📄 License
 
-MIT — see [LICENSE](LICENSE).
