@@ -18,6 +18,7 @@ import time
 import pandas as pd
 import psutil
 import streamlit as st
+import streamlit.components.v1 as components
 
 import process_guardian as pg
 import storage_profiler as sp
@@ -32,39 +33,46 @@ st.set_page_config(page_title="SysPulse — System Monitor",
 # ===========================================================================
 # THEME: dark security-console skin (navy + electric blue + alert red)
 # ===========================================================================
-try:  # follows the Light / Dark / System choice in Streamlit's ⋮ menu
-    _theme = st.context.theme.type
-except Exception:
-    _theme = None  # old Streamlit / not reported yet
+# Two palettes, switched by CSS variables. The active one is chosen by reading
+# the colours Streamlit is actually showing (Light / Dark / System all work).
+ACCENT = "#3b82f6"
+BG, PANEL, CARD, BORDER = "var(--sp-bg)", "var(--sp-panel)", "var(--sp-card)", "var(--sp-border)"
+TEXT, MUTED, RED, GREEN = "var(--sp-text)", "var(--sp-muted)", "var(--sp-red)", "var(--sp-green)"
 
-if _theme != "dark":
-    # white page, light-blue sidebar, cards and tables
-    ACCENT = "#3b82f6"
-    BG = "#ffffff"
-    PANEL = "#e8f0fb"
-    CARD = "#eef4fc"
-    BORDER = "#d3e0f2"
-    TEXT = "#0f172a"
-    MUTED = "#5b6b82"
-    RED = "#dc2626"
-    GREEN = "#16a34a"
-else:
-    # original navy security-console look
-    ACCENT = "#3b82f6"
-    BG = "#0b1220"
-    PANEL = "#111a2c"
-    CARD = "#131f36"
-    BORDER = "#1f2d47"
-    TEXT = "#e6edf7"
-    MUTED = "#8fa1bd"
-    RED = "#ef4444"
-    GREEN = "#22c55e"
+_LIGHT = """--sp-bg:#ffffff; --sp-panel:#e8f0fb; --sp-card:#eef4fc; --sp-border:#d3e0f2;
+  --sp-text:#0f172a; --sp-muted:#5b6b82; --sp-red:#dc2626; --sp-green:#16a34a;"""
+_DARK = """--sp-bg:#0b1220; --sp-panel:#111a2c; --sp-card:#131f36; --sp-border:#1f2d47;
+  --sp-text:#e6edf7; --sp-muted:#8fa1bd; --sp-red:#ef4444; --sp-green:#22c55e;"""
+
+st.markdown(
+    f"""<style>
+      :root {{ {_LIGHT} }}
+      @media (prefers-color-scheme: dark) {{ :root:not([data-sp]) {{ {_DARK} }} }}
+      :root[data-sp="dark"] {{ {_DARK} }}
+      :root[data-sp="light"] {{ {_LIGHT} }}
+    </style>""",
+    unsafe_allow_html=True,
+)
+components.html(
+    """<script>
+    const p = window.parent, d = p.document;
+    function sync() {
+      const bg = p.getComputedStyle(d.querySelector('.stApp')).backgroundColor;
+      const m = bg.match(/[0-9]+/g);
+      if (!m) return;
+      const lum = (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]);
+      d.documentElement.setAttribute('data-sp', lum < 128 ? 'dark' : 'light');
+    }
+    sync();
+    if (!p.__spTimer) p.__spTimer = p.setInterval(sync, 400);
+    </script>""",
+    height=0,
+)
 
 st.markdown(
     f"""
     <style>
       /* ---------- app background & text ---------- */
-      .stApp {{ background: {BG}; color: {TEXT}; }}
       /* logo art has a black backdrop: keep it as a rounded dark tile */
       [data-testid="stSidebar"] [data-testid="stImage"] img {{
           border-radius: 16px;
@@ -72,7 +80,6 @@ st.markdown(
       .stButton > button[kind="primary"] {{
           background: {ACCENT}; border-color: {ACCENT}; color: #fff !important;
       }}
-      [data-testid="stHeader"] {{ background: {BG}; }}
       [data-testid="stHeader"] * {{ color: {MUTED} !important; }}
       [data-testid="stToolbar"] svg {{ fill: {MUTED}; }}
       h1, h2, h3, h4 {{ color: {TEXT} !important; font-weight: 700; }}
