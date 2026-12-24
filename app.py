@@ -35,15 +35,15 @@ st.set_page_config(page_title="SysPulse — System Monitor",
 try:  # follows the Light / Dark / System choice in Streamlit's ⋮ menu
     _theme = st.context.theme.type
 except Exception:
-    _theme = "dark"
+    _theme = None  # old Streamlit / not reported yet
 
-if _theme == "light":
-    # white page, soft light-blue sidebar
+if _theme != "dark":
+    # white page, light-blue sidebar, cards and tables
     ACCENT = "#3b82f6"
     BG = "#ffffff"
-    PANEL = "#eaf1fb"
-    CARD = "#ffffff"
-    BORDER = "#dbe5f3"
+    PANEL = "#e8f0fb"
+    CARD = "#eef4fc"
+    BORDER = "#d3e0f2"
     TEXT = "#0f172a"
     MUTED = "#5b6b82"
     RED = "#dc2626"
