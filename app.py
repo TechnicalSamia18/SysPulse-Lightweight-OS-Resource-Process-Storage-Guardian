@@ -32,21 +32,31 @@ st.set_page_config(page_title="SysPulse — System Monitor",
 # ===========================================================================
 # THEME: dark security-console skin (navy + electric blue + alert red)
 # ===========================================================================
-ACCENT = "#3b82f6"
-BG = "#0b1220"
-PANEL = "#111a2c"
-CARD = "#131f36"
-BORDER = "#1f2d47"
-TEXT = "#e6edf7"
-MUTED = "#8fa1bd"
-RED = "#ef4444"
-GREEN = "#22c55e"
+ACCENT = "#374151"
+BG = "#ffffff"
+PANEL = "#f7f7f8"
+CARD = "#ffffff"
+BORDER = "#e5e7eb"
+TEXT = "#111827"
+MUTED = "#6b7280"
+RED = "#dc2626"
+GREEN = "#16a34a"
 
 st.markdown(
     f"""
     <style>
       /* ---------- app background & text ---------- */
       .stApp {{ background: {BG}; color: {TEXT}; }}
+      /* logo art has a black backdrop: keep it as a rounded dark tile */
+      [data-testid="stSidebar"] [data-testid="stImage"] img {{
+          border-radius: 16px;
+      }}
+      .stButton > button[kind="primary"] {{
+          background: {TEXT}; border-color: {TEXT}; color: #fff !important;
+      }}
+      [data-testid="stHeader"] {{ background: {BG}; }}
+      [data-testid="stHeader"] * {{ color: {MUTED} !important; }}
+      [data-testid="stToolbar"] svg {{ fill: {MUTED}; }}
       h1, h2, h3, h4 {{ color: {TEXT} !important; font-weight: 700; }}
       p, span, li, label {{ color: {MUTED} !important; }}
       [data-testid="stMarkdownContainer"] strong {{ color: {TEXT} !important; }}
