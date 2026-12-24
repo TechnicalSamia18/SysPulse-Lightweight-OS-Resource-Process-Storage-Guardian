@@ -32,15 +32,33 @@ st.set_page_config(page_title="SysPulse — System Monitor",
 # ===========================================================================
 # THEME: dark security-console skin (navy + electric blue + alert red)
 # ===========================================================================
-ACCENT = "#374151"
-BG = "#ffffff"
-PANEL = "#f7f7f8"
-CARD = "#ffffff"
-BORDER = "#e5e7eb"
-TEXT = "#111827"
-MUTED = "#6b7280"
-RED = "#dc2626"
-GREEN = "#16a34a"
+try:  # follows the Light / Dark / System choice in Streamlit's ⋮ menu
+    _theme = st.context.theme.type
+except Exception:
+    _theme = "dark"
+
+if _theme == "light":
+    # white page, soft light-blue sidebar
+    ACCENT = "#3b82f6"
+    BG = "#ffffff"
+    PANEL = "#eaf1fb"
+    CARD = "#ffffff"
+    BORDER = "#dbe5f3"
+    TEXT = "#0f172a"
+    MUTED = "#5b6b82"
+    RED = "#dc2626"
+    GREEN = "#16a34a"
+else:
+    # original navy security-console look
+    ACCENT = "#3b82f6"
+    BG = "#0b1220"
+    PANEL = "#111a2c"
+    CARD = "#131f36"
+    BORDER = "#1f2d47"
+    TEXT = "#e6edf7"
+    MUTED = "#8fa1bd"
+    RED = "#ef4444"
+    GREEN = "#22c55e"
 
 st.markdown(
     f"""
@@ -52,7 +70,7 @@ st.markdown(
           border-radius: 16px;
       }}
       .stButton > button[kind="primary"] {{
-          background: {TEXT}; border-color: {TEXT}; color: #fff !important;
+          background: {ACCENT}; border-color: {ACCENT}; color: #fff !important;
       }}
       [data-testid="stHeader"] {{ background: {BG}; }}
       [data-testid="stHeader"] * {{ color: {MUTED} !important; }}
