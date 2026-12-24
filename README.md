@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🛡️ SysPulse
+<img src="assets/logo.png" alt="SysPulse logo" width="220">
+
+# SysPulse
 
 ### Intelligent System Monitoring & Threat Detection
 

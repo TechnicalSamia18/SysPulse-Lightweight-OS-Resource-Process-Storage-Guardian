@@ -148,7 +148,9 @@ class DuplicateScanner:
                     self.files_hashed += 1
 
         elapsed = time.perf_counter() - t0
-        duplicates = {h: p for h, p in self.full_map.items() if len(p) > 1}
+        # sort so the "original" kept by delete_duplicates() is deterministic
+        # (as_completed order is not)
+        duplicates = {h: sorted(p) for h, p in self.full_map.items() if len(p) > 1}
         return {
             "duplicates": duplicates,
             "elapsed": elapsed,

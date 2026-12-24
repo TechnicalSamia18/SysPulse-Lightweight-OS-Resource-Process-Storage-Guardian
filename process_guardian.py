@@ -40,15 +40,17 @@ def get_port_table() -> list[dict]:
     for proc in psutil.process_iter(attrs=["pid", "ppid", "name", "status"]):
         try:
             info = proc.info
-            conns = proc.connections(kind="inet")
+            # psutil >= 6 renamed connections() -> net_connections()
+            getter = getattr(proc, "net_connections", None) or proc.connections
+            conns = getter(kind="inet")
         except (psutil.AccessDenied, psutil.ZombieProcess, psutil.NoSuchProcess):
             # FR-1.4 : privileged processes are skipped, never crash the UI
             continue
 
         for conn in conns:
-            if conn.laddr is None:
+            if not conn.laddr:
                 continue
-            proto = "TCP" if conn.family.name.startswith("AF_INET") else "TCP6"
+            proto = "TCP" if conn.family.name == "AF_INET" else "TCP6"
             if conn.type.name == "SOCK_DGRAM":
                 proto = proto.replace("TCP", "UDP")
                 if conn.status not in UDP_STATES:

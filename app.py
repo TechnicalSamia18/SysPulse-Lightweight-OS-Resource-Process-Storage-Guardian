@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import os
+import sys
 import time
 
 import pandas as pd
@@ -21,7 +22,11 @@ import streamlit as st
 import process_guardian as pg
 import storage_profiler as sp
 
-st.set_page_config(page_title="SysPulse — System Monitor", page_icon="🛡️",
+LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         "assets", "logo.png")
+
+st.set_page_config(page_title="SysPulse — System Monitor",
+                   page_icon=LOGO_PATH if os.path.isfile(LOGO_PATH) else "🛡️",
                    layout="wide")
 
 # ===========================================================================
@@ -145,10 +150,15 @@ ss.setdefault("cpu_hist", [])
 # SIDEBAR — branding & navigation
 # ===========================================================================
 with st.sidebar:
+    if os.path.isfile(LOGO_PATH):
+        st.image(LOGO_PATH, use_container_width=True)
+        logo_html = ""
+    else:
+        logo_html = '<div style="font-size:52px; line-height:1;">🛡️</div>'
     st.markdown(
         f"""
-        <div style="text-align:center; padding: 18px 0 6px 0;">
-          <div style="font-size:52px; line-height:1;">🛡️</div>
+        <div style="text-align:center; padding: 6px 0 6px 0;">
+          {logo_html}
           <div style="font-size:26px; font-weight:800; color:{TEXT};">SysPulse</div>
           <div style="font-size:12px; color:{MUTED};">Monitor • Protect • Optimize</div>
         </div>
@@ -439,7 +449,7 @@ st.markdown(
       <span class="ok">● System Online</span>
       <span>All systems operational</span>
       <span style="margin-left:auto;">SysPulse v1.0 · Python
-        {os.sys.version_info.major}.{os.sys.version_info.minor} ·
+        {sys.version_info.major}.{sys.version_info.minor} ·
         psutil {psutil.__version__}</span>
     </div>
     """,
