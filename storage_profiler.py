@@ -1,5 +1,5 @@
 """
-SentinelOS - Module B: Multi-Threaded Storage Profiler
+SysPulse - Module B: Multi-Threaded Storage Profiler
 =======================================================
 Backend for Tab 2 of the dashboard.
 

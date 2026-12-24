@@ -1,16 +1,16 @@
 """
-🛡️ SysPulse: Lightweight OS Resource, Process & Storage Guardian
-
-================================================================
-Streamlit dashboard (Module C): 2-tab UI + live KPI cards + charts +
-kill / delete buttons.
+SysPulse / SysPulse - Intelligent System Monitoring and Threat Detection
+===========================================================================
+Streamlit dashboard (Module C): dark security-console UI, sidebar nav,
+live KPI cards, kill / delete buttons, benchmark chart.
 
 Run:  streamlit run app.py
-Tabs: (1) Port & Process Guardian   (2) Storage Profiler
+Nav:  Dashboard · Process Guardian · Storage Profiler
 """
 
 from __future__ import annotations
 
+import datetime as _dt
 import os
 import time
 
@@ -21,39 +21,245 @@ import streamlit as st
 import process_guardian as pg
 import storage_profiler as sp
 
-st.set_page_config(page_title="SysPulse", page_icon="🛡️", layout="wide")
+st.set_page_config(page_title="SysPulse — System Monitor", page_icon="🛡️",
+                   layout="wide")
+
+# ===========================================================================
+# THEME: dark security-console skin (navy + electric blue + alert red)
+# ===========================================================================
+ACCENT = "#3b82f6"
+BG = "#0b1220"
+PANEL = "#111a2c"
+CARD = "#131f36"
+BORDER = "#1f2d47"
+TEXT = "#e6edf7"
+MUTED = "#8fa1bd"
+RED = "#ef4444"
+GREEN = "#22c55e"
+
+st.markdown(
+    f"""
+    <style>
+      /* ---------- app background & text ---------- */
+      .stApp {{ background: {BG}; color: {TEXT}; }}
+      h1, h2, h3, h4 {{ color: {TEXT} !important; font-weight: 700; }}
+      p, span, li, label {{ color: {MUTED} !important; }}
+      [data-testid="stMarkdownContainer"] strong {{ color: {TEXT} !important; }}
+
+      /* ---------- sidebar ---------- */
+      [data-testid="stSidebar"] {{
+          background: {PANEL};
+          border-right: 1px solid {BORDER};
+      }}
+      [data-testid="stSidebar"] * {{ color: {TEXT} !important; }}
+      [data-testid="stSidebar"] [data-testid="stRadio"] label {{
+          background: transparent; border-radius: 10px; padding: 6px 10px;
+          transition: background .15s;
+      }}
+      [data-testid="stSidebar"] [data-testid="stRadio"] label:hover {{
+          background: {CARD};
+      }}
+
+      /* ---------- metric KPI cards ---------- */
+      [data-testid="stMetric"] {{
+          background: {CARD};
+          border: 1px solid {BORDER};
+          border-radius: 14px;
+          padding: 16px 18px;
+      }}
+      [data-testid="stMetricLabel"] p {{ color: {MUTED} !important; }}
+      [data-testid="stMetricValue"] {{ color: {TEXT} !important; }}
+
+      /* ---------- dataframes ---------- */
+      [data-testid="stDataFrame"] {{
+          border: 1px solid {BORDER}; border-radius: 14px; overflow: hidden;
+      }}
+
+      /* ---------- buttons ---------- */
+      .stButton > button {{
+          border-radius: 10px; border: 1px solid {BORDER};
+          background: {CARD}; color: {TEXT} !important; font-weight: 600;
+      }}
+      .stButton > button:hover {{
+          border-color: {ACCENT}; color: {ACCENT} !important;
+      }}
+      /* the dangerous action button (marked via .kill-btn wrapper) */
+      .kill-btn button {{
+          background: rgba(239,68,68,.12) !important;
+          border: 1px solid {RED} !important; color: {RED} !important;
+      }}
+      .kill-btn button:hover {{
+          background: {RED} !important; color: #fff !important;
+      }}
+      .kill-btn button:disabled {{
+          opacity: .45;
+      }}
+
+      /* ---------- alerts / code ---------- */
+      code, pre {{ background: {PANEL} !important; color: {TEXT} !important;
+          border-radius: 10px; border: 1px solid {BORDER}; }}
+
+      /* ---------- top bar pills ---------- */
+      .pulse-topbar {{
+          display: flex; align-items: center; gap: 18px;
+          padding: 6px 4px 0 4px;
+      }}
+      .pulse-pill {{
+          display: inline-flex; align-items: center; gap: 8px;
+          background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.4);
+          color: {GREEN} !important; padding: 5px 14px; border-radius: 999px;
+          font-size: 13px; font-weight: 600;
+      }}
+      .pulse-pill.alert {{
+          background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.5);
+          color: {RED} !important;
+      }}
+      .pulse-pill .dot {{
+          width: 8px; height: 8px; border-radius: 50%;
+          background: currentColor; box-shadow: 0 0 8px currentColor;
+      }}
+      .pulse-clock {{ color: {MUTED} !important; font-size: 13px; }}
+
+      /* ---------- footer status bar ---------- */
+      .pulse-footer {{
+          background: {PANEL}; border-top: 1px solid {BORDER};
+          padding: 8px 22px; font-size: 12px; color: {MUTED} !important;
+          display: flex; gap: 20px; align-items: center;
+          margin: 24px -8.5rem -3rem -8.5rem;   /* bleed across block gutters */
+      }}
+      .pulse-footer .ok {{ color: {GREEN} !important; font-weight: 600; }}
+      .block-container {{ padding-bottom: 2rem; }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 # ------------------------- session state (button callbacks) ---------------
 ss = st.session_state
 ss.setdefault("last_action", "")
 ss.setdefault("scan_result", None)
 ss.setdefault("benchmark", None)
+ss.setdefault("cpu_hist", [])
 
-# ================================ HEADER ==================================
-st.title("🛡️ SysPulse")
-st.caption("Intelligent System Monitoring and Threat Detection — "
-           "OS Process, Port & Multi-Threaded Storage Guardian")
+# ===========================================================================
+# SIDEBAR — branding & navigation
+# ===========================================================================
+with st.sidebar:
+    st.markdown(
+        f"""
+        <div style="text-align:center; padding: 18px 0 6px 0;">
+          <div style="font-size:52px; line-height:1;">🛡️</div>
+          <div style="font-size:26px; font-weight:800; color:{TEXT};">SysPulse</div>
+          <div style="font-size:12px; color:{MUTED};">Monitor • Protect • Optimize</div>
+        </div>
+        <hr style="border:none; border-top:1px solid {BORDER}; margin: 14px 0;">
+        """,
+        unsafe_allow_html=True,
+    )
+    page = st.radio("Navigation",
+                    ["🏠 Dashboard", "🛡️ Process Guardian", "💾 Storage Profiler"],
+                    label_visibility="collapsed")
+    st.markdown(
+        f"""
+        <hr style="border:none; border-top:1px solid {BORDER}; margin: 14px 0;">
+        <div style="padding: 10px 4px;">
+          <div style="font-size:13px; font-weight:700; color:{GREEN};">
+            ● System Online</div>
+          <div style="font-size:11px; color:{MUTED};">All systems operational</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-# ------------------------- FR-3.1 live KPI cards ---------------------------
+# ===========================================================================
+# TOP BAR — status pill + last updated + refresh
+# ===========================================================================
 stats = pg.get_system_stats()
+ss.cpu_hist = (ss.cpu_hist + [stats["cpu"]])[-30:]  # rolling CPU history
+alert = stats["zombies"] > 0
+
+top1, top2, top3 = st.columns([3, 1.2, 0.8])
+with top1:
+    st.markdown(
+        f"""
+        <div class="pulse-topbar">
+          <span class="pulse-pill {'alert' if alert else ''}"><span class="dot"></span>
+            {"Zombies Detected" if alert else "System Active"}</span>
+          <span class="pulse-clock">🕐 Last Updated:
+            {_dt.datetime.now().strftime("%I:%M %p")}</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with top2:
+    st.markdown(
+        f"""
+        <div class="pulse-topbar" style="justify-content:center;">
+          <span class="pulse-clock">✉️ {len(psutil.pids())} processes</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with top3:
+    if st.button("🔄 Refresh", use_container_width=True):
+        st.rerun()
+
+# ===========================================================================
+# KPI CARDS (FR-3.1) — with CPU sparkline
+# ===========================================================================
+def _sparkline(values: list[float], color: str, w: int = 170, h: int = 34) -> str:
+    if len(values) < 2:
+        return ""
+    lo, hi = min(values), max(values)
+    rng = (hi - lo) or 1.0
+    pts = [f"{i / (len(values) - 1) * w:.0f},"
+           f"{h - (v - lo) / rng * (h - 6) - 3:.1f}" for i, v in enumerate(values)]
+    return (f'<svg width="{w}" height="{h}" style="opacity:.85;">'
+            f'<polyline points="{" ".join(pts)}" fill="none" stroke="{color}" '
+            f'stroke-width="2" stroke-linejoin="round"/></svg>')
+
+
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("CPU Usage", f"{stats['cpu']:.1f} %")
-c2.metric("RAM Usage", f"{stats['ram']:.1f} %")
-c3.metric("Active Listening Ports", stats["ports"])
-c4.metric("🧟 Zombie Processes", stats["zombies"],
-          delta="danger" if stats["zombies"] else "clear",
-          delta_color="inverse" if stats["zombies"] else "normal")
+c1.metric("🖥️ CPU Usage", f"{stats['cpu']:.1f} %",
+          delta="▲ rising" if len(ss.cpu_hist) > 1 and stats["cpu"] > ss.cpu_hist[-2] else None,
+          delta_color="inverse")
+c2.metric("🧠 RAM Usage", f"{stats['ram']:.1f} %")
+c3.metric("🔌 Active Listening Ports", stats["ports"])
+c4.metric("☣️ Zombie Processes", stats["zombies"],
+          delta="⚠️ action needed" if alert else "✅ all reaped",
+          delta_color="inverse" if alert else "normal")
 
-if st.button("🔄 Refresh telemetry"):
-    st.rerun()
+# CPU sparkline tucked under the CPU card (matches the mockup's curve)
+st.markdown(
+    f"""<div style="margin-top:-58px; margin-bottom:10px; padding-left:2px;">
+          {_sparkline(ss.cpu_hist, ACCENT)}</div>""",
+    unsafe_allow_html=True,
+)
 
-tab1, tab2 = st.tabs(["🔌 Port & Process Guardian", "💾 Storage Profiler"])
+# ===========================================================================
+# ROUTING — sidebar pages
+# ===========================================================================
+show_guardian = page in ("🏠 Dashboard", "🛡️ Process Guardian")
+show_storage = page in ("🏠 Dashboard", "💾 Storage Profiler")
+
+if page == "🏠 Dashboard":
+    st.subheader("📊 System Overview")
+    d1, d2, d3 = st.columns(3)
+    d1.metric("Total Processes", len(psutil.pids()))
+    d1.metric("Boot Time", _dt.datetime.fromtimestamp(psutil.boot_time())
+              .strftime("%d %b %Y, %H:%M"))
+    d2.metric("CPU Cores (phys / logical)",
+              f"{psutil.cpu_count(logical=False)} / {psutil.cpu_count()}")
+    d2.metric("Swap Used", f"{psutil.swap_memory().percent:.1f} %")
+    root = "C:\\" if os.name == "nt" else "/"
+    d3.metric("Disk Used (root)", f"{psutil.disk_usage(root).percent:.1f} %")
+    d3.metric("SysPulse Version", "1.0 (5th-sem OS project)")
 
 # ===========================================================================
 # TAB 1 - Process & Port Guardian (backend: process_guardian.py)
 # ===========================================================================
-with tab1:
-    st.subheader("Listening Sockets → Owning Process")
+if show_guardian:
+    st.markdown("### 🛡️ Port & Process Guardian")
     st.caption("Every row is a port the kernel has open for a live process — "
                "mapped through file descriptors to its PID, parent PID (PPID) "
                "and RAM footprint.")
@@ -83,23 +289,23 @@ with tab1:
         if st.button("🟠 Graceful Stop (SIGTERM)", use_container_width=True):
             if target_pid:
                 ok, msg = pg.kill_process(target_pid, force=False)
-                ss.last_action = msg
                 (st.success if ok else st.error)(msg)
                 time.sleep(0.5)
                 st.rerun()
     with col2:
-        confirm = st.checkbox("I understand SIGKILL cannot be caught by the process")
-        if st.button("🔴 Force Kill (SIGKILL)", disabled=not confirm,
-                     use_container_width=True):
-            if target_pid and confirm:
-                ok, msg = pg.kill_process(target_pid, force=True)
-                ss.last_action = msg
-                (st.success if ok else st.error)(msg)
-                time.sleep(0.5)
-                st.rerun()
+        st.markdown('<div class="kill-btn">', unsafe_allow_html=True)
+        confirm = st.checkbox("I understand SIGKILL cannot be caught")
+        clicked = st.button("🔴 Force Kill (SIGKILL)", disabled=not confirm,
+                            use_container_width=True)
+        st.markdown("</div>", unsafe_allow_html=True)
+        if clicked and target_pid and confirm:
+            ok, msg = pg.kill_process(target_pid, force=True)
+            (st.success if ok else st.error)(msg)
+            time.sleep(0.5)
+            st.rerun()
 
     # ---- FR-1.2 : zombie detector ----
-    st.markdown("#### 🧟 Zombie Process Detector")
+    st.markdown("#### ☣️ Zombie Process Detector")
     zombies = pg.get_zombies()
     if zombies:
         st.error(f"{len(zombies)} zombie process(es) found — their parent must "
@@ -119,19 +325,18 @@ with tab1:
                    "reaped by its parent. ✅")
 
     st.markdown("#### 💡 Demo: create a zombie in 5 seconds")
-    st.code("python -c \"import os,time;\"\n"
-            "# In a terminal:\n"
-            "# python3 -c \"import os, time, sys\n"
-            "#   pid = os.fork()\n"
-            "#   if pid > 0: time.sleep(300)   # parent sleeps, never waits\n"
-            "#   else: os._exit(0)             # child exits -> zombie\"",
+    st.code('# In a terminal — parent never calls wait(), child exits -> zombie:\n'
+            'python3 -c "import os, time\n'
+            '   pid = os.fork()\n'
+            '   if pid > 0: time.sleep(300)\n'
+            '   else: os._exit(0)"',
             language="python")
 
 # ===========================================================================
 # TAB 2 - Storage Profiler (backend: storage_profiler.py)
 # ===========================================================================
-with tab2:
-    st.subheader("Multi-Threaded Duplicate File Finder")
+if show_storage:
+    st.markdown("### 💾 Multi-Threaded Storage Profiler")
     st.caption("3-stage pipeline: size + inode filter → 4 KB partial hash → "
                "full SHA-256. Hashing runs on a ThreadPoolExecutor whose "
                "shared result dictionaries are protected by a mutex lock.")
@@ -195,7 +400,8 @@ with tab2:
                 outcomes = sp.delete_duplicates(dupes)
                 freed = sum(o["freed_bytes"] for o in outcomes)
                 st.success(f"Deleted {len(outcomes)} files, "
-                           f"freed {freed / 1024:.0f} KB. Resource reclamation done.")
+                           f"freed {freed / 1024:.0f} KB. "
+                           "Resource reclamation done.")
                 ss.scan_result = None
         else:
             st.info("No duplicates found in this folder. 🎉")
@@ -224,6 +430,18 @@ with tab2:
                    "GIL is released during file I/O (blocking syscalls), so "
                    "multiple read() calls overlap while waiting on the disk.")
 
-st.markdown("---")
-st.caption("SentinelOS · built with Python 3.10+, Streamlit, psutil, "
-           "concurrent.futures, threading, hashlib, pandas")
+# ===========================================================================
+# FOOTER STATUS BAR
+# ===========================================================================
+st.markdown(
+    f"""
+    <div class="pulse-footer">
+      <span class="ok">● System Online</span>
+      <span>All systems operational</span>
+      <span style="margin-left:auto;">SysPulse v1.0 · Python
+        {os.sys.version_info.major}.{os.sys.version_info.minor} ·
+        psutil {psutil.__version__}</span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)

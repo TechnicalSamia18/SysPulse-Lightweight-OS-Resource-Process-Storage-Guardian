@@ -1,5 +1,5 @@
 """
-SentinelOS - Demo Data Generator
+SysPulse - Demo Data Generator
 =================================
 Creates ./demo_folder with ~60 files (about 25 MB) arranged for a perfect
 live demo: a handful of UNIQUE random payloads, each copied 3-4 times under

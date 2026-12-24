@@ -2,10 +2,9 @@
 
 # 🛡️ SysPulse
 
-### Lightweight OS Resource, Process & Storage Guardian
+### Intelligent System Monitoring & Threat Detection
 
-*A unified user-space OS utility combining real-time process/port lifecycle control with a multi-threaded, lock-safe storage deduplication engine.*
-
+**SysPulse: OS Process, Port & Multi-Threaded Storage Guardian**
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
@@ -41,8 +40,8 @@ and parallel speedup benchmarking.*
 ## 🚀 Quick Start
 
 ```bash
-git clone https://github.com/TechnicalSamia18/SysPulse-Lightweight-OS-Resource-Process-Storage-Guardian
-cd sentinelos
+git clone https://github.com/<your-username>/syspulse.git
+cd syspulse
 
 pip install -r requirements.txt
 
@@ -121,5 +120,17 @@ Then open the browser at the shown URL (default `http://localhost:8501`).
 
 ---
 
+## 🙏 Credits
 
+Adapted in part from two open-source reference projects:
 
+- **[killport](https://github.com/dannysepler/killport)** (dannysepler) — the per-process `connections(kind='inet')` loop and `AccessDenied`/`ZombieProcess` exception handling.
+- **[twinTrim](https://github.com/Kota-Karthik/twinTrim)** (Kota-Karthik) — the ThreadPoolExecutor + module-level store guarded by `threading.Lock`, and chunked streaming hash reads.
+
+Everything else (PPID/RAM enrichment, zombie scanner, signal separation, inode filter, 4 KB pre-filter, benchmark, dashboard) is new code.
+
+---
+
+## 📄 License
+
+MIT — see [LICENSE](LICENSE).

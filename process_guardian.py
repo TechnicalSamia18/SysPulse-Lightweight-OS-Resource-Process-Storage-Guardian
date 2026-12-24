@@ -1,5 +1,5 @@
 """
-SentinelOS - Module A: Process & Port Guardian
+SysPulse - Module A: Process & Port Guardian
 ================================================
 Backend for Tab 1 of the dashboard.
 
