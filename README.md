@@ -137,15 +137,5 @@ Open the address shown in the terminal (default `http://localhost:8501`).
 
 ---
 
-## Team
-
-Course: Operating Systems, Batch CS 24 B. Instructor: Kiran Jabeen.
-
-| Name | Reg. No. |
-| --- | --- |
-| Samia Rehman | F24605109 |
-| Amna Zainab Malik | F24605112 |
-| Amna Faisal | F24605097 |
-| Urooj Bibi | F24605067 |
 
 Released under the MIT License (see `LICENSE`).
