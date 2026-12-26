@@ -1,13 +1,11 @@
 """
 SysPulse - Module A: Process & Port Guardian
 ================================================
-Backend for Tab 1 of the dashboard.
+Backend for the Process Guardian page of the dashboard.
 
-Adapted from the `killport` reference project (dannysepler/killport):
-  - keeps the psutil port -> PID mapping loop with AccessDenied / ZombieProcess
-    exception handling (killport.py, get_processes()).
-Added beyond the reference ZIP:
-  - lists ALL listening sockets (not just CLI-supplied ports)
+What it does:
+  - maps every listening socket to its owning process with psutil
+    (AccessDenied / ZombieProcess exceptions are handled)
   - enriches each socket with PPID, process status, and RAM usage
   - zombie (Z) process scanner with parent identification
   - separates graceful SIGTERM (.terminate()) from forced SIGKILL (.kill())
@@ -34,7 +32,7 @@ def get_port_table() -> list[dict]:
 
     The per-process .connections() call reads the kernel socket table via
     /proc/<pid>/fd (Linux) - i.e. we walk file descriptors to find sockets,
-    exactly the File-Descriptor concept from the PRD.
+    the File-Descriptor concept.
     """
     rows: dict[tuple, dict] = {}
     for proc in psutil.process_iter(attrs=["pid", "ppid", "name", "status"]):

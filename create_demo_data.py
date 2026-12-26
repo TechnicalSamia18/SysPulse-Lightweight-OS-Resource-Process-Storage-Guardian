@@ -1,13 +1,13 @@
 """
 SysPulse - Demo Data Generator
 =================================
-Creates ./demo_folder with ~60 files (about 25 MB) arranged for a perfect
+Creates ./demo_folder with 76 files (about 92 MB) arranged for a
 live demo: a handful of UNIQUE random payloads, each copied 3-4 times under
 different names and subfolders, plus genuinely unique filler files.
 
 Safe by design: everything happens inside ./demo_folder, nothing touches
-user documents or system files. Run it right before the presentation so the
-benchmark scan finishes in under 5 seconds (PRD non-functional requirement).
+user documents or system files. Run it once before the presentation; the same
+data is produced every time (fixed random seed).
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ def create_demo_data() -> None:
     ) / (1024 * 1024)
     print(f"OK: {made} files, {total_mb:.1f} MB in {FOLDER}")
     print("Duplicates: 6 sets x 4 copies, 6 sets x 3 copies, 8 sets x 3 copies")
-    print("Run 'streamlit run app.py' and scan ./demo_folder in Tab 2.")
+    print("Run 'streamlit run app.py' and scan ./demo_folder on the Storage Profiler page.")
 
 
 if __name__ == "__main__":

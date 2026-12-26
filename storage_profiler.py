@@ -1,14 +1,13 @@
 """
 SysPulse - Module B: Multi-Threaded Storage Profiler
 =======================================================
-Backend for Tab 2 of the dashboard.
+Backend for the Storage Profiler page of the dashboard.
 
-Adapted from the `twinTrim` reference project (Kota-Karthik/twinTrim):
-  - keeps the ThreadPoolExecutor + as_completed worker pattern
-  - keeps the module-level shared store guarded by threading.Lock()
-    (twinTrim/dataStructures/allFileMetadata.py, store_lock)
-  - keeps chunked hashing but upgrades MD5 -> SHA-256
-Added beyond the reference ZIP:
+Design:
+  - ThreadPoolExecutor + as_completed worker pattern
+  - shared result dictionaries guarded by threading.Lock()
+  - chunked SHA-256 hashing
+Features:
   - FR-2.1  size pre-grouping + (st_dev, st_ino) hard-link skip (inode table)
   - FR-2.2  two-stage hashing: 4 KB partial hash before full-file hash
   - FR-2.3  configurable worker count (1 / 2 / 4) with mutex-protected writes
@@ -28,7 +27,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # 4 KB - matches the filesystem page size used by the kernel's buffer cache.
 PARTIAL_HASH_SIZE = 4096
-# 128 KB read buffer for the full-hash stage (same idea as twinTrim BUF_SIZE).
+# 128 KB read buffer for the full-hash stage (streaming reads, constant memory).
 BUF_SIZE = 131072
 
 
@@ -96,7 +95,7 @@ def _full_hash(path: str) -> str | None:
 class DuplicateScanner:
     """Producer-consumer scan: the main thread feeds file buckets to a
     ThreadPoolExecutor; worker results are merged into shared dictionaries
-    protected by threading.Lock (a mutex) - mirroring twinTrim's store_lock."""
+    protected by threading.Lock (a mutex)."""
 
     def __init__(self, max_workers: int = 4):
         self.max_workers = max(1, int(max_workers))

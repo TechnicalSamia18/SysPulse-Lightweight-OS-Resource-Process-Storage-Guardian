@@ -12,112 +12,140 @@
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 ![psutil](https://img.shields.io/badge/Engine-psutil-2CA02C)
 ![License](https://img.shields.io/badge/License-MIT-blue)
-![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 
-*A unified user-space OS utility with a live web dashboard that demonstrates core
-operating-system mechanisms in real time: socket-to-process mapping, process
-states & signalling, inode metadata, thread pools with mutex synchronisation,
-and parallel speedup benchmarking.*
+*A user-space OS utility with a live web dashboard. It shows how a few core
+operating-system ideas work in practice: sockets and process IDs, process
+states and signals, file metadata (inodes), thread pools with a mutex, and
+the speed-up gained from multithreading.*
+
+**Live app:** https://syspulse.streamlit.app/
 
 </div>
 
 ---
 
-## ✨ Features
+## Features
 
-### 🖥️ Tab 1 — Process Guardian
-- **Port scanner** — maps every open socket (port/protocol) to its owning PID, PPID, process name and RAM usage via `psutil`
-- **Zombie detector** — finds processes stuck in `Z` state and identifies their parent
-- **Process termination** — Graceful **SIGTERM** vs Force **SIGKILL** with confirmation guard
-- **Live telemetry KPI cards** — CPU %, RAM %, open ports, zombie count
+### Dashboard
+- Four live KPI cards: CPU %, RAM %, open ports, zombie processes (with a small CPU trend line)
+- Overview of the system plus both tools on one page
+- Light and dark themes (follows the Streamlit theme menu)
 
-### 💾 Tab 2 — Storage Profiler
-- **Duplicate file finder** — size grouping → `(st_dev, st_ino)` hard-link skip → 4 KB partial-hash pre-filter → full MD5 confirmation
-- **ThreadPoolExecutor** — 1 / 2 / 4 workers with a mutex-locked shared store
-- **Benchmark chart** — wall-clock speedup bar chart proving thread overlap of disk I/O
-- **Safe deletion** — frees space with one original kept per duplicate set
+### Process Guardian
+- **Port scanner**: lists every listening TCP/UDP socket with its port, protocol, PID, parent PID (PPID), process name, status and RAM use (via `psutil`)
+- **Zombie detector**: finds processes in the zombie state and shows their parent
+- **Process termination**: Graceful Stop (`SIGTERM`) or Force Kill (`SIGKILL`, needs a confirmation tick-box)
+- Errors such as `AccessDenied` and `NoSuchProcess` are caught and shown as messages; the app does not crash
+
+### Storage Profiler
+- **Duplicate file finder** in stages: group by size, skip files with the same `(st_dev, st_ino)` (hard links), hash the first 4 KB, then hash the full file with SHA-256
+- **ThreadPoolExecutor** with 1, 2 or 4 worker threads; shared results are protected by a `threading.Lock`
+- **Benchmark**: runs the same scan with 1, 2 and 4 threads and draws a bar chart of the time taken
+- **Deletion of duplicates**: keeps one copy of each duplicate set and deletes the rest (permanent, needs a confirmation tick-box)
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ```bash
-git clone https://github.com/<your-username>/syspulse.git
-cd syspulse
+git clone https://github.com/TechnicalSamia18/SysPulse-Lightweight-OS-Resource-Process-Storage-Guardian.git
+cd SysPulse-Lightweight-OS-Resource-Process-Storage-Guardian
 
 pip install -r requirements.txt
 
-# 1. (one-time) generate the demo dataset — 76 files / ~92 MB with 20 duplicate sets
+# 1. (optional) create the demo dataset: 76 files, about 92 MB, 20 duplicate sets
 python create_demo_data.py
 
-# 2. launch the dashboard
+# 2. start the dashboard
 streamlit run app.py
 ```
 
-Then open the browser at the shown URL (default `http://localhost:8501`).
+Open the address shown in the terminal (default `http://localhost:8501`).
 
-> **Windows tip:** run the terminal as Administrator so port→PID lookups cover system processes.
+> **Note:** The app shows the machine it runs on. On the hosted version
+> (Streamlit Community Cloud) that is the cloud server, not your own computer,
+> so it cannot scan folders on your PC. To scan your own folders, run it locally.
+>
+> Some processes are protected by the operating system. Port and process
+> details for them may be missing unless the app is started with higher privileges.
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 | File | Purpose |
 | --- | --- |
-| `app.py` | Streamlit UI — 2 tabs, live KPI cards, kill/delete buttons, benchmark chart |
-| `process_guardian.py` | Port→PID scanner, PPID & RAM enrichment, zombie detector, SIGTERM/SIGKILL |
-| `storage_profiler.py` | ThreadPoolExecutor scan, mutex-locked shared state, 4 KB partial hashing, inode filter, benchmark, safe deletion |
-| `create_demo_data.py` | Generates `./demo_folder` with duplicates for the live demo |
-| `PRD.md` | Product requirements document (FR-1.1 → FR-3.3) |
-| `DEV_Guide.md` | Developer walkthrough of the implementation |
+| `app.py` | Streamlit interface: sidebar with 3 pages, KPI cards, tables, buttons, benchmark chart, themes |
+| `process_guardian.py` | Port-to-PID table, zombie detection, SIGTERM / SIGKILL, system statistics |
+| `storage_profiler.py` | Folder scan, size and inode filter, partial and full SHA-256 hashing, thread pool, benchmark, deletion |
+| `create_demo_data.py` | Creates `./demo_folder` with known duplicates for testing |
+| `requirements.txt` | Python dependencies (`streamlit>=1.46`, `psutil>=5.9`, `pandas>=2.0`) |
+| `.streamlit/config.toml` | Light and dark theme colours |
+| `assets/logo.png` | Project logo |
+| `PRD.md` | Product requirements (FR-1.1 to FR-3.3) |
+| `DEV_Guide.md` | How the code works, for developers |
 
 ---
 
-## 🗺️ Feature → Requirement Map
+## Requirement to Code Map
 
-| PRD ID | Where it lives |
+| ID | Where it is implemented |
 | --- | --- |
-| FR-1.1 port/protocol/PID/PPID/name/RAM table | `process_guardian.get_port_table()` → Tab 1 dataframe |
-| FR-1.2 zombie (`Z` state) detection with parent | `process_guardian.get_zombies()` → Tab 1 zombie section |
-| FR-1.3 SIGTERM (graceful) vs SIGKILL (force) | `process_guardian.kill_process(pid, force)` → Tab 1 buttons |
-| FR-1.4 AccessDenied / NoSuchProcess handling | every psutil call is wrapped; UI shows toasts, never crashes |
-| FR-2.1 size grouping + `(st_dev, st_ino)` hard-link skip | `storage_profiler._collect_candidates()` |
-| FR-2.2 two-stage hashing (4 KB header → full file) | `_partial_hash()` → `_full_hash()` pipeline |
-| FR-2.3 ThreadPoolExecutor (1/2/4 workers) + mutex | `DuplicateScanner` with `threading.Lock` |
-| FR-2.4 benchmark + safe duplicate deletion | `run_benchmark()`, `delete_duplicates()` → Tab 2 |
-| FR-3.1 CPU / RAM / ports / zombies KPI cards | `app.py` header metrics |
-| FR-3.2 two-tab interface | `st.tabs` |
-| FR-3.3 1 vs 2 vs 4 thread bar chart | Tab 2 benchmark chart |
+| FR-1.1 ports with PID, PPID, name, RAM | `process_guardian.get_port_table()` |
+| FR-1.2 zombie detection with parent | `process_guardian.get_zombies()` |
+| FR-1.3 SIGTERM vs SIGKILL | `process_guardian.kill_process(pid, force)` |
+| FR-1.4 AccessDenied / NoSuchProcess handling | psutil calls are wrapped in `try/except`; the UI shows a message |
+| FR-2.1 size grouping and inode (hard-link) skip | `storage_profiler._collect_candidates()` |
+| FR-2.2 two-stage hashing (4 KB, then full) | `_partial_hash()` and `_full_hash()` |
+| FR-2.3 thread pool (1/2/4) with mutex | `DuplicateScanner` with `threading.Lock` |
+| FR-2.4 benchmark and deletion | `run_benchmark()`, `delete_duplicates()` |
+| FR-3.1 CPU / RAM / ports / zombies cards | KPI cards in `app.py` |
+| FR-3.2 separate pages for the two tools | sidebar `st.radio` in `app.py` (Dashboard, Process Guardian, Storage Profiler) |
+| FR-3.3 1 vs 2 vs 4 thread chart | `st.bar_chart` on the Storage Profiler page |
 
 ---
 
-## 🎤 3-Minute Live Demo Script
+## Demo Steps
 
-1. **Telemetry (10 s)** — show the four KPI cards, press 🔄 Refresh.
-2. **Ports (30 s)** — Tab 1: point at the socket table; explain that psutil walks `/proc/<pid>/fd` file descriptors to map `laddr.port` → PID.
-3. **Kill a process (40 s)** — start a dummy server (`python -m http.server 8099`), find port 8099 in the table, press **Graceful Stop (SIGTERM)**; repeat with **Force Kill (SIGKILL)** after ticking the confirmation box.
-4. **Zombies (40 s)** — run the fork snippet shown at the bottom of Tab 1 to create a real zombie; the card count turns red; reap it via the parent.
-5. **Duplicates (40 s)** — Tab 2: press **Scan for Duplicates**; show the 20 duplicate sets, then **Delete Duplicate Copies** with confirmation.
-6. **Benchmark (30 s)** — press **Benchmark 1 vs 2 vs 4 Threads**; the bar chart shows wall-clock speedup. Explain: hashing releases the GIL during blocking `read()` syscalls, so threads overlap disk waits.
+1. **Dashboard**: look at the four KPI cards and press Refresh.
+2. **Ports**: open *Process Guardian* and look at the socket table.
+3. **Stop a process**: start a test server (`python -m http.server 8099`), find port 8099 in the table, select its PID and press *Graceful Stop*. Repeat with *Force Kill* after ticking the confirmation box.
+4. **Zombies**: the page shows a short Linux/macOS snippet that creates a zombie. Zombie processes do not exist on Windows, so the list stays empty there.
+5. **Duplicates**: run `python create_demo_data.py`, open *Storage Profiler*, scan `demo_folder` (expected: 76 files, 20 duplicate sets, 46 extra copies).
+6. **Benchmark**: press *Benchmark 1 vs 2 vs 4 Threads* and read the bar chart.
 
 ---
 
-## 🧱 Tech Stack
+## Tech Stack
 
 | Layer | Tools |
 | --- | --- |
 | Language | Python 3.10+ |
 | Dashboard | Streamlit |
-| System introspection | psutil |
+| System information | psutil |
 | Concurrency | `concurrent.futures.ThreadPoolExecutor`, `threading.Lock` |
-| Hashing | `hashlib` (MD5, streaming reads) |
-| Data & charts | pandas, Streamlit native charts |
+| Hashing | `hashlib` (SHA-256, streamed in chunks) |
+| Data and charts | pandas, Streamlit charts |
 
 ---
 
-## 🛡️ Safety
+## Safety
 
-- Deletion never touches hard-linked files — identical inodes are skipped at the `(st_dev, st_ino)` stage, and one "original" per duplicate set is kept.
-- Kill buttons require explicit confirmation for SIGKILL; every signal call handles `NoSuchProcess` / `AccessDenied` gracefully.
+- Hard-linked files (same device and inode) are skipped, and one original of every duplicate set is always kept.
+- Deleting duplicates and force-killing a process both need a confirmation tick-box. Deletion is permanent (files do not go to the Recycle Bin).
+- Process signals handle `NoSuchProcess`, `AccessDenied` and timeouts and report them as messages.
 
+---
 
+## Team
+
+Course: Operating Systems, Batch CS 24 B. Instructor: Kiran Jabeen.
+
+| Name | Reg. No. |
+| --- | --- |
+| Samia Rehman | F24605109 |
+| Amna Zainab Malik | F24605112 |
+| Amna Faisal | F24605097 |
+| Urooj Bibi | F24605067 |
+
+Released under the MIT License (see `LICENSE`).
