@@ -57,11 +57,11 @@ components.html(
     """<script>
     const p = window.parent, d = p.document;
     function sync() {
-      const bg = p.getComputedStyle(d.querySelector('.stApp')).backgroundColor;
-      const m = bg.match(/[0-9]+/g);
+      const fg = p.getComputedStyle(d.querySelector('.stApp')).color;
+      const m = fg.match(/[0-9]+/g);
       if (!m) return;
       const lum = (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]);
-      d.documentElement.setAttribute('data-sp', lum < 128 ? 'dark' : 'light');
+      d.documentElement.setAttribute('data-sp', lum > 128 ? 'dark' : 'light');
     }
     sync();
     if (!p.__spTimer) p.__spTimer = p.setInterval(sync, 400);
@@ -73,6 +73,8 @@ st.markdown(
     f"""
     <style>
       /* ---------- app background & text ---------- */
+      .stApp {{ background: {BG}; }}
+      [data-testid="stHeader"] {{ background: {BG}; }}
       /* logo art has a black backdrop: keep it as a rounded dark tile */
       [data-testid="stSidebar"] [data-testid="stImage"] img {{
           border-radius: 16px;
@@ -298,7 +300,7 @@ if page == "🏠 Dashboard":
     d2.metric("Swap Used", f"{psutil.swap_memory().percent:.1f} %")
     root = "C:\\" if os.name == "nt" else "/"
     d3.metric("Disk Used (root)", f"{psutil.disk_usage(root).percent:.1f} %")
-    d3.metric("SysPulse Version", "1.0 (5th-sem OS project)")
+    d3.metric("SysPulse Version", "1.0")
 
 # ===========================================================================
 # TAB 1 - Process & Port Guardian (backend: process_guardian.py)
